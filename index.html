@@ -74,6 +74,8 @@
   ol li { margin-bottom: 6px; }
   a { color: var(--accent); }
   .empty { color: var(--muted); text-align: center; padding: 18px 0 8px; }
+  .otp-card { border: 2px solid var(--accent); }
+  .otp-card input { font-size: 24px; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; }
   .spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent;
           border-radius: 50%; display: inline-block; animation: s 0.8s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
@@ -103,6 +105,20 @@
   </section>
 
   <div id="app" hidden>
+    <!-- OTP request from the bot -->
+    <section class="card otp-card" id="otpCard" hidden>
+      <h2>Naukri sent you an OTP</h2>
+      <p class="muted" style="margin-top:0">Check your email for the Naukri login code and enter it here. The bot is waiting.</p>
+      <form id="otpForm" class="row">
+        <div>
+          <label for="otpInput">OTP</label>
+          <input id="otpInput" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="8" placeholder="123456">
+        </div>
+        <button class="primary" type="submit" id="otpBtn" style="flex:0 0 auto;width:auto;font-size:16px">Submit</button>
+      </form>
+      <div id="otpMsg"></div>
+    </section>
+
     <!-- Start -->
     <section class="card">
       <div class="row">
@@ -284,9 +300,54 @@
     }
     $('startBtn').disabled = active;
     $('startBtn').textContent = active ? 'Bot is running…' : '▶ Start applying';
-    schedulePoll(active ? 10000 : 60000);
+    activeRunId = active ? String(run.id) : null;
+    await loadOtp();
+    schedulePoll(active ? 5000 : 60000);
     return active;
   }
+
+  // ---------- OTP ----------
+  let activeRunId = null;
+  let otpSha = null;
+  async function loadOtp() {
+    if (!activeRunId) { $('otpCard').hidden = true; return; }
+    const f = await getFile('otp.json');
+    otpSha = f.sha;
+    const o = f.text ? JSON.parse(f.text) : {};
+    const waiting = String(o.run_id) === activeRunId && o.status === 'waiting';
+    const wasHidden = $('otpCard').hidden;
+    $('otpCard').hidden = !waiting;
+    if (waiting && wasHidden) {
+      $('otpInput').value = ''; msg('otpMsg', '');
+      try { $('otpCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch {}
+      if (navigator.vibrate) navigator.vibrate(200);
+    }
+    if (!waiting && o.status === 'used' && String(o.run_id) === activeRunId) {
+      msg('startMsg', 'OTP accepted by the bot. Logging in…', 'ok');
+    }
+  }
+  $('otpForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const code = $('otpInput').value.replace(/\D/g, '');
+    if (code.length < 4) return msg('otpMsg', 'Enter the code from the email.');
+    $('otpBtn').disabled = true;
+    try {
+      await gh(`/repos/${repo}/contents/otp.json`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          message: 'OTP submitted from phone', branch: RESULTS_BRANCH, sha: otpSha,
+          content: b64encode(JSON.stringify({ run_id: activeRunId, status: 'submitted', code })),
+        }),
+      });
+      $('otpCard').hidden = true;
+      msg('startMsg', 'OTP sent to the bot. Logging in…', 'ok');
+    } catch (e) {
+      msg('otpMsg', e.status === 409 || e.status === 422 ? 'The request changed, tap Submit again.' : authHint(e));
+      await loadOtp().catch(() => {});
+    } finally {
+      $('otpBtn').disabled = false;
+    }
+  });
 
   async function loadLastRun() {
     const f = await getFile('last_run.json');
