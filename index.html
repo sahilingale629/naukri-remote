@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Naukri Bot">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232457d6'/%3E%3Cpath d='M22 18l24 14-24 14z' fill='white'/%3E%3C/svg%3E">
+<title>Naukri Bot</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #16181d; --muted: #646b78; --line: #e3e6eb;
+    --accent: #2457d6; --accent-text: #ffffff; --ok: #1a7f45; --warn: #a15c00; --bad: #c0352b;
+    --ok-bg: #e5f5ec; --warn-bg: #fdf1df; --bad-bg: #fbe8e6; --chip: #eef1f6;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --card: #181b21; --text: #e9ecf1; --muted: #9aa2b1; --line: #2a2f38;
+      --accent: #5b8cff; --accent-text: #0b0d12; --ok: #4cc98a; --warn: #f0b45c; --bad: #ff7b6e;
+      --ok-bg: #13301f; --warn-bg: #352710; --bad-bg: #3a1714; --chip: #232833;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         -webkit-text-size-adjust: 100%; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 40px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  button, .btn { font: inherit; border: 0; border-radius: 10px; padding: 12px 16px; cursor: pointer;
+                 background: var(--chip); color: var(--text); text-decoration: none; display: inline-flex;
+                 align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .primary { background: var(--accent); color: var(--accent-text); font-weight: 600; font-size: 18px; width: 100%; min-height: 54px; }
+  .icon-btn { background: transparent; padding: 8px; min-height: 40px; color: var(--muted); }
+  input { font: inherit; width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line);
+          background: var(--bg); color: var(--text); min-height: 44px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 0 0 6px; }
+  .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .row > * { flex: 1 1 140px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--chip); }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { background: var(--bg); border-radius: 10px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .job { border-top: 1px solid var(--line); padding: 14px 0; }
+  .job:first-of-type { border-top: 0; padding-top: 4px; }
+  .job-title { font-weight: 600; margin: 0 0 2px; overflow-wrap: anywhere; }
+  .job-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .job-actions .btn { flex: 1 1 auto; font-size: 15px; padding: 10px 12px; }
+  .job-actions .go { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .job.done .job-title { text-decoration: line-through; color: var(--muted); }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .toggle { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .toggle input { width: auto; min-height: 0; }
+  .msg { padding: 10px 12px; border-radius: 10px; margin-top: 10px; font-size: 14px; }
+  .msg.bad { background: var(--bad-bg); color: var(--bad); }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  ol { padding-left: 20px; margin: 8px 0; }
+  ol li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  .empty { color: var(--muted); text-align: center; padding: 18px 0 8px; }
+  .spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent;
+          border-radius: 50%; display: inline-block; animation: s 0.8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Naukri Bot</h1>
+    <button class="icon-btn" id="refreshBtn" aria-label="Refresh">↻ Refresh</button>
+  </header>
+
+  <!-- First-time setup -->
+  <section class="card" id="setupCard" hidden>
+    <h2>Connect</h2>
+    <p class="muted" style="margin-top:0">Paste a GitHub access token once. It is stored only in this browser on this phone.</p>
+    <ol class="muted">
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → New fine-grained token</a></li>
+      <li>Repository access: <b>Only select repositories</b> → <b id="repoNameHint">naukri-autoapply-bot</b></li>
+      <li>Permissions → Repository: <b>Actions: Read and write</b>, <b>Contents: Read and write</b></li>
+      <li>Generate, copy, paste below</li>
+    </ol>
+    <label for="tokenInput">Access token</label>
+    <input id="tokenInput" type="password" autocomplete="off" placeholder="github_pat_…">
+    <div style="margin-top:12px"><button class="primary" id="saveTokenBtn">Connect</button></div>
+    <div id="setupMsg"></div>
+  </section>
+
+  <div id="app" hidden>
+    <!-- Start -->
+    <section class="card">
+      <div class="row">
+        <div>
+          <label for="maxInput">Max applications (optional)</label>
+          <input id="maxInput" type="number" inputmode="numeric" min="0" max="100" placeholder="Default">
+        </div>
+      </div>
+      <div style="margin-top:12px"><button class="primary" id="startBtn">▶ Start applying</button></div>
+      <div id="startMsg"></div>
+    </section>
+
+    <!-- Status -->
+    <section class="card">
+      <h2>Latest run</h2>
+      <div class="status" id="runStatus"><span class="muted">Loading…</span></div>
+      <div class="stats" id="stats" hidden>
+        <div class="stat"><b id="statApplied">–</b><span>Applied</span></div>
+        <div class="stat"><b id="statManual">–</b><span>Manual</span></div>
+        <div class="stat"><b id="statFailed">–</b><span>Failed</span></div>
+      </div>
+      <div id="runError"></div>
+    </section>
+
+    <!-- Manual list -->
+    <section class="card">
+      <div class="toolbar">
+        <h2 style="margin:0">Apply manually <span id="pendingCount"></span></h2>
+        <label class="toggle"><input type="checkbox" id="showDone"> Show done</label>
+      </div>
+      <p class="muted" style="margin:4px 0 8px">These jobs send you to the company's website.</p>
+      <div id="jobList"><div class="empty">Loading…</div></div>
+      <div id="listMsg"></div>
+    </section>
+
+    <details class="card">
+      <summary>Settings</summary>
+      <div style="margin-top:12px">
+        <label for="repoInput">Bot repository</label>
+        <input id="repoInput" placeholder="owner/repo">
+        <div class="row" style="margin-top:12px">
+          <button id="saveRepoBtn">Save</button>
+          <button id="forgetBtn">Disconnect this phone</button>
+        </div>
+      </div>
+    </details>
+  </div>
+</main>
+
+<script>
+(() => {
+  const DEFAULT_REPO = 'sahilingale629/naukri-autoapply-bot';
+  const WORKFLOW = 'naukri-apply.yml';
+  const RESULTS_BRANCH = 'results';
+  const CSV_COLUMNS = ['date_found', 'title', 'company', 'naukri_link', 'company_apply_link', 'done'];
+
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+  let token = store.get('nb_token');
+  let repo = store.get('nb_repo') || DEFAULT_REPO;
+  let pollTimer = null;
+  let manual = { rows: [], sha: null };
+
+  // ---------- GitHub API ----------
+  async function gh(path, opts = {}) {
+    const res = await fetch('https://api.github.com' + path, {
+      ...opts,
+      cache: 'no-store',
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + token,
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+      },
+    });
+    if (res.status === 204) return null;
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const err = new Error((data && data.message) || ('HTTP ' + res.status));
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  const b64decode = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+  const b64encode = str => {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+
+  async function getFile(path) {
+    try {
+      const f = await gh(`/repos/${repo}/contents/${path}?ref=${RESULTS_BRANCH}`);
+      return { text: b64decode(f.content), sha: f.sha };
+    } catch (e) {
+      if (e.status === 404) return { text: '', sha: null };
+      throw e;
+    }
+  }
+
+  // ---------- CSV ----------
+  function parseCSV(text) {
+    const rows = []; let row = [], field = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+        else field += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); field = '';
+        if (row.length > 1 || row[0] !== '') rows.push(row);
+        row = [];
+      } else field += c;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    if (!rows.length) return [];
+    const head = rows.shift();
+    return rows.map(r => Object.fromEntries(head.map((h, i) => [h, r[i] || ''])));
+  }
+  function toCSV(rows) {
+    const esc = v => /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    return [CSV_COLUMNS.join(','), ...rows.map(r => CSV_COLUMNS.map(c => esc(r[c] || '')).join(','))].join('\n') + '\n';
+  }
+
+  // ---------- UI helpers ----------
+  function el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+    }
+    for (const k of kids) if (k != null) n.append(k);
+    return n;
+  }
+  function msg(target, text, kind = 'bad') {
+    const box = $(target); box.replaceChildren();
+    if (text) box.append(el('div', { class: 'msg ' + kind }, text));
+  }
+  function ago(iso) {
+    const s = Math.round((Date.now() - new Date(iso)) / 1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    return Math.round(s / 86400) + ' d ago';
+  }
+  function authHint(e) {
+    if (e.status === 401) return 'The token is invalid or expired. Open Settings → Disconnect, then connect again.';
+    if (e.status === 403 || e.status === 404) return `The token can't access ${repo}. Check it has Actions and Contents "Read and write" for this repository.`;
+    return e.message;
+  }
+
+  // ---------- Runs ----------
+  async function loadRuns() {
+    const data = await gh(`/repos/${repo}/actions/workflows/${WORKFLOW}/runs?per_page=1`);
+    const run = data.workflow_runs[0];
+    const box = $('runStatus'); box.replaceChildren();
+    let active = false;
+    if (!run) {
+      box.append(el('span', { class: 'muted' }, 'No runs yet. Tap Start.'));
+    } else {
+      active = run.status !== 'completed';
+      let pill;
+      if (active) pill = el('span', { class: 'pill warn' }, el('span', { class: 'spin' }), run.status === 'queued' ? ' Starting…' : ' Running…');
+      else if (run.conclusion === 'success') pill = el('span', { class: 'pill ok' }, '✓ Finished');
+      else if (run.conclusion === 'cancelled') pill = el('span', { class: 'pill' }, 'Cancelled');
+      else pill = el('span', { class: 'pill bad' }, '✗ Failed');
+      box.append(pill,
+        el('span', { class: 'muted' }, 'started ' + ago(run.run_started_at || run.created_at)),
+        el('a', { href: run.html_url, target: '_blank', rel: 'noopener', class: 'muted' }, 'Details'));
+    }
+    $('startBtn').disabled = active;
+    $('startBtn').textContent = active ? 'Bot is running…' : '▶ Start applying';
+    schedulePoll(active ? 10000 : 60000);
+    return active;
+  }
+
+  async function loadLastRun() {
+    const f = await getFile('last_run.json');
+    if (!f.text) { $('stats').hidden = true; return; }
+    const r = JSON.parse(f.text);
+    $('stats').hidden = false;
+    $('statApplied').textContent = r.applied;
+    $('statManual').textContent = r.manual;
+    $('statFailed').textContent = r.failed;
+    msg('runError', r.error ? 'Last run error: ' + r.error : '');
+  }
+
+  // ---------- Manual list ----------
+  async function loadManual() {
+    const f = await getFile('manual_apply.csv');
+    manual = { rows: parseCSV(f.text), sha: f.sha };
+    renderManual();
+  }
+
+  function renderManual() {
+    const showDone = $('showDone').checked;
+    const rows = manual.rows.slice().reverse(); // newest first
+    const pending = rows.filter(r => !r.done.trim());
+    $('pendingCount').textContent = pending.length ? `(${pending.length})` : '';
+    const list = $('jobList'); list.replaceChildren();
+    const visible = showDone ? rows : pending;
+    if (!visible.length) {
+      list.append(el('div', { class: 'empty' }, manual.rows.length ? 'All done 🎉' : 'Nothing yet. Company-site jobs will appear here after a run.'));
+      return;
+    }
+    for (const r of visible) {
+      const isDone = !!r.done.trim();
+      const actions = el('div', { class: 'job-actions' });
+      if (r.company_apply_link) actions.append(el('a', { class: 'btn go', href: r.company_apply_link, target: '_blank', rel: 'noopener' }, 'Company site ↗'));
+      actions.append(el('a', { class: 'btn', href: r.naukri_link, target: '_blank', rel: 'noopener' }, 'Naukri ↗'));
+      actions.append(el('button', { onclick: ev => setDone(r.naukri_link, !isDone, ev.currentTarget) }, isDone ? 'Undo' : '✓ Done'));
+      list.append(el('div', { class: 'job' + (isDone ? ' done' : '') },
+        el('p', { class: 'job-title' }, r.title || '(untitled job)'),
+        el('div', { class: 'muted' }, [r.company, r.date_found].filter(Boolean).join(' · ')),
+        actions));
+    }
+  }
+
+  async function setDone(link, done, btn) {
+    btn.disabled = true;
+    const value = done ? 'yes' : '';
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const row = manual.rows.find(r => r.naukri_link === link);
+        if (row) row.done = value;
+        await gh(`/repos/${repo}/contents/manual_apply.csv`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            message: (done ? 'Mark done: ' : 'Mark pending: ') + ((row && row.title) || link),
+            content: b64encode(toCSV(manual.rows)), sha: manual.sha, branch: RESULTS_BRANCH,
+          }),
+        }).then(res => { manual.sha = res.content.sha; });
+        msg('listMsg', '');
+        renderManual();
+        return;
+      } catch (e) {
+        if (e.status === 409 || e.status === 422) { await loadManual(); continue; } // changed meanwhile: reload & retry
+        msg('listMsg', authHint(e));
+        break;
+      }
+    }
+    btn.disabled = false;
+  }
+
+  // ---------- Start ----------
+  async function start() {
+    const btn = $('startBtn'); btn.disabled = true; btn.textContent = 'Starting…';
+    msg('startMsg', '');
+    const max = $('maxInput').value.trim();
+    try {
+      await gh(`/repos/${repo}/actions/workflows/${WORKFLOW}/dispatches`, {
+        method: 'POST',
+        body: JSON.stringify({ ref: 'main', inputs: max ? { max_applications: max } : {} }),
+      });
+      msg('startMsg', 'Started. It takes about 15–30 seconds to show up, then 10–20 minutes to finish.', 'ok');
+      setTimeout(() => refresh(), 6000);
+      schedulePoll(8000);
+    } catch (e) {
+      msg('startMsg', authHint(e));
+      btn.disabled = false; btn.textContent = '▶ Start applying';
+    }
+  }
+
+  // ---------- Refresh / polling ----------
+  let wasActive = false;
+  async function refresh() {
+    try {
+      const active = await loadRuns();
+      if (wasActive && !active) msg('startMsg', '');
+      if (!active || !wasActive) await Promise.all([loadLastRun(), loadManual()]);
+      wasActive = active;
+    } catch (e) {
+      $('runStatus').replaceChildren(el('span', { class: 'pill bad' }, 'Error'), el('span', { class: 'muted' }, authHint(e)));
+    }
+  }
+  function schedulePoll(ms) {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(() => { if (!document.hidden) refresh(); else schedulePoll(ms); }, ms);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token) refresh(); });
+
+  // ---------- Setup ----------
+  function show() {
+    $('setupCard').hidden = !!token;
+    $('app').hidden = !token;
+    $('repoInput').value = repo;
+    $('repoNameHint').textContent = repo.split('/')[1] || repo;
+    if (token) refresh();
+  }
+  $('saveTokenBtn').addEventListener('click', async () => {
+    const t = $('tokenInput').value.trim();
+    if (!t) return msg('setupMsg', 'Paste the token first.');
+    token = t;
+    try {
+      await gh(`/repos/${repo}/actions/workflows/${WORKFLOW}`);
+      store.set('nb_token', t); $('tokenInput').value = ''; msg('setupMsg', ''); show();
+    } catch (e) { token = ''; msg('setupMsg', authHint(e)); }
+  });
+  $('saveRepoBtn').addEventListener('click', () => {
+    repo = $('repoInput').value.trim() || DEFAULT_REPO; store.set('nb_repo', repo); show();
+  });
+  $('forgetBtn').addEventListener('click', () => {
+    store.del('nb_token'); token = ''; clearTimeout(pollTimer); show();
+  });
+  $('startBtn').addEventListener('click', start);
+  $('refreshBtn').addEventListener('click', () => token && refresh());
+  $('showDone').addEventListener('change', renderManual);
+  show();
+})();
+</script>
+</body>
+</html>
