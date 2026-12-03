@@ -140,6 +140,7 @@
         <div class="stat"><b id="statManual">–</b><span>Manual</span></div>
         <div class="stat"><b id="statFailed">–</b><span>Failed</span></div>
       </div>
+      <p class="muted" id="runNote" style="margin:10px 0 0" hidden></p>
       <div id="runError"></div>
     </section>
 
@@ -357,6 +358,8 @@
     $('statApplied').textContent = r.applied;
     $('statManual').textContent = r.manual;
     $('statFailed').textContent = r.failed;
+    $('runNote').hidden = !r.note;
+    $('runNote').textContent = r.note ? '• ' + r.note : '';
     msg('runError', r.error ? 'Last run error: ' + r.error : '');
   }
 
